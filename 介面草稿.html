@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>速記筆 · 三款介面草稿</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9eef5;font:16px/1.5 "Segoe UI","Microsoft JhengHei UI",sans-serif;color:#192944;min-height:100vh}
+main{max-width:1000px;padding:32px 32px 52px;margin:auto}
+h1{font-size:25px;margin:0;letter-spacing:.04em}
+nav,.row,button,.brand,.actions,.status,.tools,.source{display:flex;align-items:center}
+nav,.row{justify-content:space-between}
+nav{gap:18px;flex-wrap:wrap;margin-bottom:26px}
+nav div{display:flex;gap:3px;border-radius:12px;padding:4px;background:#dbe3ee}
+button{cursor:pointer;color:inherit;background:transparent;font:inherit;font-weight:600;justify-content:center;border:none;gap:9px;padding:11px 16px;border-radius:10px;transition:background .14s,filter .14s}
+button:focus-visible{outline:3px solid #db8527;outline-offset:3px}
+button:hover{filter:brightness(.94)}
+button:active{transform:translateY(1px)}
+nav button{font-size:15px;color:#465571}
+nav button[aria-pressed=true]{background:white;box-shadow:0 1px 3px #1d39651f;color:#122d5b}
+section{overflow:hidden;border-radius:21px;box-shadow:0 16px 40px -15px #24374f43;position:relative;display:flex;flex-direction:column;min-height:556px;background:var(--paper);color:var(--ink)}
+section[hidden], [hidden]{display:none!important}
+svg.i{width:21px;height:21px;flex:none}
+.brand{font-weight:700;gap:12px;font-size:22px;letter-spacing:.06em}
+.brand svg{color:var(--accent);height:32px;width:32px}
+.tools{gap:22px}
+.folder{font-size:15px;color:var(--quiet);padding:9px}
+.folder:hover{background:var(--wash)}
+.status{font-size:15px;gap:9px;font-weight:600;white-space:nowrap}
+.status:before{content:"";background:#f0565c;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 4px #ed4e551c}
+.paused .status:before{background:#e39821;box-shadow:0 0 0 4px #ecaa2a22}
+.saved .status:before{background:#1cb990;box-shadow:none}
+.clock,time{font-family:"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.clock{font-size:32px;line-height:1.1;font-weight:600;letter-spacing:.01em}
+.actions{gap:12px}
+.actions button{font-size:17px;min-height:53px;padding-inline:22px;border-radius:13px}
+.pause{background:var(--accent);color:var(--paper)}
+.stop{background:var(--wash);color:var(--ink)}
+.stop svg{color:var(--stop)}
+.source{font-size:14px;color:var(--quiet);gap:6px}
+.source svg{width:17px}
+.cursor{display:inline-block;vertical-align:-.1em;height:1em;width:2px;margin-left:5px;background:var(--accent)}
+.paused .cursor,.saved .cursor{display:none}
+.spectrum{width:100%;display:block}
+.spectrum *{transition:transform .2s,opacity .2s;transform-origin:center}
+.paused .spectrum *,.saved .spectrum *{transform:scaleY(.05);opacity:.5}
+article{flex:1}
+article p{margin:0}
+.notice{margin:22px 2px 0;color:#3d4f69;display:flex;justify-content:space-between;gap:20px;align-items:start;font-size:15px}
+.notice span{flex:none;color:#53627b}
+#a{--paper:white;--ink:#182947;--quiet:#506484;--accent:#3459dc;--wash:#ecf0fb;--stop:#ca4245}
+#a header{padding:23px 34px;border-bottom:1px solid #e2e8f3}
+#a article{padding:36px 43px 22px;display:grid;gap:23px;align-content:center}
+#a p{display:grid;grid-template-columns:78px 1fr;align-items:baseline;font-size:22px;line-height:1.65;color:#334969}
+#a time{font-size:16px;color:#607598}
+#a p:last-child,#a p:last-child time{color:var(--accent);font-weight:600}
+#a .signal{padding:0 40px}
+#a .spectrum{height:58px}
+#a footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:23px 38px 30px}
+#a .timer{display:flex;gap:22px;align-items:center}
+#b{--paper:#0f1728;--ink:#edf5ff;--quiet:#b7c6dc;--accent:#6fe7d3;--wash:#223049;--stop:#ff8580;background:radial-gradient(ellipse at 50% 36%,#14334a 0,#101c31 52%,#0d1525 100%);text-align:center}
+#b header{padding:25px 33px}
+#b .clock{font-size:58px;font-weight:400;letter-spacing:.04em;margin:9px auto 0;line-height:1}
+#b .spectrum{height:125px;margin:3px auto 0}
+#b article{padding:8px 40px 26px;display:grid;align-content:center;gap:18px}
+#b article p{font-size:20px;color:var(--quiet)}
+#b article p:last-child{font-size:28px;color:var(--ink);font-weight:600}
+#b footer{display:grid;justify-items:center;gap:15px;padding-bottom:24px}
+#b .actions button{border-radius:32px;padding:0 29px}
+#b .status{color:var(--accent);justify-content:center}
+#c{--paper:#fffefa;--ink:#172f2b;--quiet:#50635a;--accent:#057663;--wash:#eaf1ee;--stop:#ffd1bc;display:grid;grid-template-columns:260px 1fr}
+#c aside{--accent:#a0f3d1;--paper:#103d35;--wash:#24544b;--ink:#f9fffc;--quiet:#c9e1da;background:#103d35;color:var(--ink);padding:30px 25px;display:flex;flex-direction:column;align-items:center}
+#c .brand{align-self:start}
+#c .clock{font-size:39px;font-weight:500;margin:12px 0 7px}
+#c .actions{margin-top:auto;flex-direction:column;align-self:stretch;gap:12px}
+#c .actions button{width:100%}
+#c .meter{display:grid;place-items:center;margin:30px auto 14px;position:relative}
+#c .meter svg{width:148px;height:148px}
+#c .meter .i{position:absolute;width:34px;height:34px;color:var(--accent)}
+#c .body{display:flex;flex-direction:column;padding:31px 38px;gap:25px}
+#c h2{font-size:19px;letter-spacing:.05em;margin:0}
+#c article{font-size:23px;line-height:1.8;display:grid;align-content:start;gap:20px}
+#c article p:last-child{color:var(--accent);font-weight:600}
+#c header{border-bottom:1px solid #dbe5e1;padding-bottom:18px}
+#c .source{margin-top:13px}
+#c .status{margin-bottom:26px}
+.paused #c .meter g,.saved #c .meter g{opacity:.25}
+dialog{border:0;color:#1c304b;padding:26px 30px;border-radius:16px;width:min(390px,90vw)}
+dialog::backdrop{background:#0c183759}
+dialog p{font-size:16px}
+dialog button{background:#e7eef9;margin-left:auto}
+body.shot main{padding:0;max-width:none}body.shot nav,body.shot .notice{display:none}
+body.shot section{box-shadow:none;border-radius:0;min-height:100vh}
+@media(max-width:800px){
+main{padding:20px 15px}#a .timer .source{display:none}
+#c{grid-template-columns:220px 1fr}#c .body{padding:24px}
+#c article{font-size:20px}#a article{padding:32px 25px}
+#a footer{padding:20px 25px}#a p{font-size:20px;grid-template-columns:62px 1fr}
+#b article p:last-child{font-size:24px}.notice{flex-direction:column;gap:4px}
+}
+@media(max-width:620px){
+nav{gap:12px;margin-bottom:15px}nav div{width:100%}nav button{flex:1;font-size:14px;padding:10px 3px}
+section{min-height:0;border-radius:15px}
+.brand{font-size:18px;gap:7px}.brand svg{width:25px}
+.tools{gap:15px}.folder span{display:none}
+#a header,#b header{padding:15px 20px}
+#a p{font-size:18px;grid-template-columns:1fr;gap:1px}
+#a article{padding:20px;gap:14px}
+#a time{font-size:13px}#a .signal{padding:0 20px}
+#a footer{flex-direction:column;padding:10px 14px 20px}
+#a .clock{font-size:26px}.actions button,#b .actions button{font-size:15px;padding:0 14px;min-height:46px;gap:6px}
+#b .clock{font-size:39px;margin-top:20px}#b article{padding:15px 20px 30px}
+#b .spectrum{height:94px}#b article p{font-size:17px}#b article p:last-child{font-size:22px}
+#c{display:flex}#c aside{padding:16px 18px;display:grid;grid-template-columns:1fr auto;gap:13px}
+#c .meter,#c .source{display:none}#c .actions{grid-column:1/-1;flex-direction:row}
+#c .actions button{padding:0 4px}#c .status{grid-row:1;grid-column:2;margin:0}
+#c .clock{font-size:29px;grid-column:1/-1;margin:0}#c .body{gap:8px;padding:12px 19px 24px}
+#c article{font-size:18px;gap:13px}#c header{padding-bottom:6px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style><body>
+<main>
+<nav aria-label="選擇草稿">
+<h1>速記筆 · 介面草稿</h1>
+<div>
+<button data-tab="a">A　清晰聽寫</button>
+<button data-tab="b">B　夜間字幕</button>
+<button data-tab="c">C　會議筆記</button>
+</div>
+</nav>
+<section id="a">
+<header class="row"><div class="brand"></div><div class="tools"><div class="status"></div><button class="folder"></button></div></header>
+<article>
+<p><time>02:15</time><span>今天先確認下週的產品測試，還有兩件事要討論。</span></p>
+<p><time>02:22</time><span>第一件是場地。週三下午兩點，大家在三樓會議室集合。</span></p>
+<p><time>02:29</time><span>第二件是設備，請記得帶筆電和充電器。<i class="cursor"></i></span></p>
+</article>
+<div class="signal"></div>
+<footer><div class="timer"><div class="clock"></div><div class="source"></div></div><div class="actions"></div></footer>
+</section>
+<section id="b" hidden>
+<header class="row"><div class="brand"></div><button class="folder"></button></header>
+<div class="status"></div>
+<div class="clock"></div><div class="signal"></div>
+<article>
+<p>週三下午兩點，大家在三樓會議室集合。</p>
+<p>第二件是設備，請記得帶筆電和充電器。<i class="cursor"></i></p>
+</article>
+<footer><div class="actions"></div><div class="source"></div></footer>
+</section>
+<section id="c" hidden>
+<aside>
+<div class="brand"></div>
+<div class="meter"></div><div class="clock"></div>
+<div class="status"></div>
+<div class="actions"></div>
+<div class="source"></div>
+</aside>
+<div class="body">
+<header class="row"><h2>即時文字稿</h2><button class="folder"></button></header>
+<article>
+<p>今天先確認下週的產品測試，還有兩件事要討論。</p>
+<p>第一件是場地。週三下午兩點，大家在三樓會議室集合。</p>
+<p>第二件是設備，請記得帶筆電和充電器。<i class="cursor"></i></p>
+</article>
+</div>
+</section>
+<div class="notice"><strong id="why"></strong><span>互動示意，不會收音或寫入檔案。</span></div>
+</main>
+<dialog><strong>錄音資料夾示意</strong><p>同一次錄音只會產生一組檔案。</p><p>2026-12-27_14-00-00.wav<br>2026-12-27_14-00-00.txt</p><form method="dialog"><button>關閉</button></form></dialog>
+<script>
+const q=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
+const paths={
+logo:'<path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4" stroke-width="2.6"/>',
+mic:'<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-3 0h6"/>',
+folder:'<path d="M3 7V5a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v1H6l-3 10V7M6 9h16l-3 10a2 2 0 0 1-2 1H5a2 2 0 0 1-2-1"/>',
+pause:'<path stroke-width="4.5" stroke-linecap="butt" d="M8 5v14M16 5v14"/>',
+play:'<path fill="currentColor" d="M6 4v16l13-8Z"/>',
+stop:'<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor"/>',
+record:'<circle cx="12" cy="12" r="8" fill="currentColor"/>'
+}
+const icon=k=>'<svg class="i" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">'+paths[k]+'</svg>'
+const put=(s,t)=>all(s).forEach(n=>n.innerHTML=t)
+put('.brand',icon('logo')+'速記筆')
+put('.folder',icon('folder')+'<span>開啟資料夾</span>')
+put('.actions','<button class="pause"></button><button class="stop">'+icon('stop')+'停止並儲存</button>')
+const wave=(dark)=>{
+ const height=dark?130:60
+ const width=900
+ const n=dark?227:186
+ const g=(x,m,s)=>Math.exp(-(((x-m)/s)**2))
+ let bars=''
+ for(let i=0;i<n;i++){
+  const x=i/n
+  const env=dark?(.21*g(x,.18,.063)+.52*g(x,.32,.053)+.9*g(x,.5,.096)+.43*g(x,.71,.06)+.22*g(x,.82,.04)):
+     (.55*g(x,.1,.045)+.22*g(x,.2,.021)+.75*g(x,.3,.058)+.33*g(x,.42,.032)+.91*g(x,.54,.05)+.31*g(x,.65,.04)+.78*g(x,.76,.061)+.43*g(x,.87,.029)+.23*g(x,.94,.02))
+  const f=(.45+.25*Math.sin(i*4.21)+.20*Math.cos(i*1.34)+.14*Math.sin(i*11.25))
+  const h=2+height*env*(.33+f*.7)
+  bars+='<rect x="'+(x*width)+'" y="'+(height-h)/2+'" width="'+(dark?2:2.8)+'" height="'+h+'" rx="1.4" opacity="'+(.62+.37*Math.sin(i*5)**2)+'"/>'
+ }
+ return '<svg aria-hidden="true" class="spectrum" viewBox="0 0 900 '+height+'" preserveAspectRatio="none"><defs><linearGradient id="g'+dark+'"><stop stop-color="'+(dark?'#4378c1':'#95a6eb')+'"/><stop offset=".52" stop-color="'+(dark?'#72f1df':'#3459dc')+'"/><stop offset="1" stop-color="'+(dark?'#5982eb':'#809be8')+'"/></linearGradient></defs><g fill="url(#g'+dark+')">'+bars+'</g></svg>'
+}
+put('#a .signal',wave(false));put('#b .signal',wave(true))
+let ring=''
+for(let i=0;i<84;i++){
+ const v=5+Math.abs(Math.sin(i*1.32)+Math.sin(i*.33))*8
+ ring+='<path d="M75 27v-'+v+'" stroke="'+(i>58?'#548278':'#a0f3d1')+'" stroke-width="2.3" stroke-linecap="round" transform="rotate('+(i*360/84)+' 75 75)"/>'
+}
+put('.meter','<svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="39" fill="#24544b"/><g>'+ring+'</g></svg>'+icon('mic'))
+const descriptions={a:'時間靠左，最新一句用藍色標示，方便邊聽邊回看。',b:'只保留最近兩句，讓你在暗處也能看清楚現在說到哪裡。',c:'左側固定錄音控制，右側用完整段落保留會議脈絡。'}
+let state='live',seconds=154
+const query=new URLSearchParams(location.search)
+if(query.has('shot'))document.body.classList.add('shot')
+function select(id){
+ if(!Object.hasOwn(descriptions,id))id='a'
+ all('section').forEach(n=>n.hidden=n.id!==id)
+ all('nav button').forEach(n=>n.setAttribute('aria-pressed',n.dataset.tab===id))
+ q('#why').textContent=descriptions[id]
+}
+all('nav button').forEach(n=>n.onclick=()=>select(n.dataset.tab))
+all('.folder').forEach(n=>{n.setAttribute('aria-label','開啟資料夾示意');n.onclick=()=>q('dialog').showModal()})
+function tick(){
+ const two=n=>String(n).padStart(2,'0')
+ put('.clock',[Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60].map(two).join(':'))
+}
+function change(next){
+ state=next
+ const saved=state==='saved',paused=state==='paused'
+ document.body.classList.toggle('paused',paused)
+ document.body.classList.toggle('saved',saved)
+ put('.status',saved?'已儲存 WAV 和 TXT':paused?'已暫停':'錄音中')
+ put('.source',icon('mic')+(saved||paused?'麥克風已關閉':'預設麥克風'))
+ put('.pause',saved?icon('record')+'開始錄音':paused?icon('play')+'繼續錄音':icon('pause')+'暫停錄音')
+ all('.stop').forEach(n=>n.hidden=saved)
+ tick()
+}
+all('.pause').forEach(n=>n.onclick=()=>{if(state==='saved')seconds=154;change(state==='live'?'paused':'live')})
+all('.stop').forEach(n=>n.onclick=()=>change('saved'))
+select(query.get('draft'));change(query.get('state')||'live')
+if(!query.has('shot'))setInterval(()=>{if(state==='live'){seconds++;tick()}},1000)
+</script>
+</body></html>

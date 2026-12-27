@@ -1,0 +1,607 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-27T13:07:17.603Z",
+  "title": "速記筆設計系統",
+  "extensions": {
+    "colorMeta": {
+      "night-panel": {
+        "displayName": "深色・錄音面板",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0090 252.8)",
+          "oklch(27% 0.0173 252.8)",
+          "oklch(38% 0.0277 252.8)",
+          "oklch(49% 0.0347 252.8)",
+          "oklch(61% 0.0347 252.8)",
+          "oklch(72% 0.0284 252.8)",
+          "oklch(84% 0.0173 252.8)",
+          "oklch(95% 0.0055 252.8)"
+        ]
+      },
+      "night-paper": {
+        "displayName": "深色・文字稿底色",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0066 259.2)",
+          "oklch(27% 0.0127 259.2)",
+          "oklch(38% 0.0203 259.2)",
+          "oklch(49% 0.0254 259.2)",
+          "oklch(61% 0.0254 259.2)",
+          "oklch(72% 0.0208 259.2)",
+          "oklch(84% 0.0127 259.2)",
+          "oklch(95% 0.0041 259.2)"
+        ]
+      },
+      "night-ink": {
+        "displayName": "深色・正文",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0034 251.6)",
+          "oklch(27% 0.0065 251.6)",
+          "oklch(38% 0.0105 251.6)",
+          "oklch(49% 0.0131 251.6)",
+          "oklch(61% 0.0131 251.6)",
+          "oklch(72% 0.0107 251.6)",
+          "oklch(84% 0.0065 251.6)",
+          "oklch(95% 0.0021 251.6)"
+        ]
+      },
+      "night-quiet": {
+        "displayName": "深色・輔助文字",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0104 252.0)",
+          "oklch(27% 0.0199 252.0)",
+          "oklch(38% 0.0319 252.0)",
+          "oklch(49% 0.0398 252.0)",
+          "oklch(61% 0.0398 252.0)",
+          "oklch(72% 0.0327 252.0)",
+          "oklch(84% 0.0199 252.0)",
+          "oklch(95% 0.0064 252.0)"
+        ]
+      },
+      "night-accent": {
+        "displayName": "深色・主色",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.0298 181.3)",
+          "oklch(27% 0.0572 181.3)",
+          "oklch(38% 0.0915 181.3)",
+          "oklch(49% 0.1144 181.3)",
+          "oklch(61% 0.1144 181.3)",
+          "oklch(72% 0.0938 181.3)",
+          "oklch(84% 0.0572 181.3)",
+          "oklch(95% 0.0183 181.3)"
+        ]
+      },
+      "night-active": {
+        "displayName": "深色・主按鈕移入",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.0268 181.8)",
+          "oklch(27% 0.0516 181.8)",
+          "oklch(38% 0.0826 181.8)",
+          "oklch(49% 0.1032 181.8)",
+          "oklch(61% 0.1032 181.8)",
+          "oklch(72% 0.0846 181.8)",
+          "oklch(84% 0.0516 181.8)",
+          "oklch(95% 0.0165 181.8)"
+        ]
+      },
+      "night-button": {
+        "displayName": "深色・次按鈕",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0119 254.0)",
+          "oklch(27% 0.0230 254.0)",
+          "oklch(38% 0.0368 254.0)",
+          "oklch(49% 0.0460 254.0)",
+          "oklch(61% 0.0460 254.0)",
+          "oklch(72% 0.0377 254.0)",
+          "oklch(84% 0.0230 254.0)",
+          "oklch(95% 0.0074 254.0)"
+        ]
+      },
+      "night-on-button": {
+        "displayName": "深色・主按鈕文字",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0104 211.3)",
+          "oklch(27% 0.0199 211.3)",
+          "oklch(38% 0.0319 211.3)",
+          "oklch(49% 0.0399 211.3)",
+          "oklch(61% 0.0399 211.3)",
+          "oklch(72% 0.0327 211.3)",
+          "oklch(84% 0.0199 211.3)",
+          "oklch(95% 0.0064 211.3)"
+        ]
+      },
+      "night-hover": {
+        "displayName": "深色・次按鈕移入",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0136 253.2)",
+          "oklch(27% 0.0262 253.2)",
+          "oklch(38% 0.0418 253.2)",
+          "oklch(49% 0.0523 253.2)",
+          "oklch(61% 0.0523 253.2)",
+          "oklch(72% 0.0429 253.2)",
+          "oklch(84% 0.0262 253.2)",
+          "oklch(95% 0.0084 253.2)"
+        ]
+      },
+      "night-rule": {
+        "displayName": "深色・分隔線",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0102 256.2)",
+          "oklch(27% 0.0196 256.2)",
+          "oklch(38% 0.0314 256.2)",
+          "oklch(49% 0.0393 256.2)",
+          "oklch(61% 0.0393 256.2)",
+          "oklch(72% 0.0322 256.2)",
+          "oklch(84% 0.0196 256.2)",
+          "oklch(95% 0.0063 256.2)"
+        ]
+      },
+      "night-red": {
+        "displayName": "深色・錄音與錯誤",
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.0392 18.9)",
+          "oklch(27% 0.0754 18.9)",
+          "oklch(38% 0.1206 18.9)",
+          "oklch(49% 0.1508 18.9)",
+          "oklch(61% 0.1508 18.9)",
+          "oklch(72% 0.1237 18.9)",
+          "oklch(84% 0.0754 18.9)",
+          "oklch(95% 0.0241 18.9)"
+        ]
+      },
+      "night-amber": {
+        "displayName": "深色・暫停",
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.0282 78.1)",
+          "oklch(27% 0.0542 78.1)",
+          "oklch(38% 0.0868 78.1)",
+          "oklch(49% 0.1085 78.1)",
+          "oklch(61% 0.1085 78.1)",
+          "oklch(72% 0.0890 78.1)",
+          "oklch(84% 0.0542 78.1)",
+          "oklch(95% 0.0174 78.1)"
+        ]
+      },
+      "night-portrait": {
+        "displayName": "深色・頭像背景",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.0127 195.2)",
+          "oklch(27% 0.0243 195.2)",
+          "oklch(38% 0.0389 195.2)",
+          "oklch(49% 0.0487 195.2)",
+          "oklch(61% 0.0487 195.2)",
+          "oklch(72% 0.0399 195.2)",
+          "oklch(84% 0.0243 195.2)",
+          "oklch(95% 0.0078 195.2)"
+        ]
+      },
+      "night-ring-start": {
+        "displayName": "深色・外環青綠",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.0334 174.0)",
+          "oklch(27% 0.0643 174.0)",
+          "oklch(38% 0.1029 174.0)",
+          "oklch(49% 0.1286 174.0)",
+          "oklch(61% 0.1286 174.0)",
+          "oklch(72% 0.1054 174.0)",
+          "oklch(84% 0.0643 174.0)",
+          "oklch(95% 0.0206 174.0)"
+        ]
+      },
+      "night-ring-end": {
+        "displayName": "深色・外環藍",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.0423 256.5)",
+          "oklch(27% 0.0813 256.5)",
+          "oklch(38% 0.1301 256.5)",
+          "oklch(49% 0.1626 256.5)",
+          "oklch(61% 0.1626 256.5)",
+          "oklch(72% 0.1333 256.5)",
+          "oklch(84% 0.0813 256.5)",
+          "oklch(95% 0.0260 256.5)"
+        ]
+      },
+      "day-panel": {
+        "displayName": "淺色・錄音面板",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0030 190.4)",
+          "oklch(27% 0.0059 190.4)",
+          "oklch(38% 0.0094 190.4)",
+          "oklch(49% 0.0117 190.4)",
+          "oklch(61% 0.0117 190.4)",
+          "oklch(72% 0.0096 190.4)",
+          "oklch(84% 0.0059 190.4)",
+          "oklch(95% 0.0019 190.4)"
+        ]
+      },
+      "day-paper": {
+        "displayName": "淺色・文字稿底色",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0000 153.4)",
+          "oklch(27% 0.0000 153.4)",
+          "oklch(38% 0.0000 153.4)",
+          "oklch(49% 0.0000 153.4)",
+          "oklch(61% 0.0000 153.4)",
+          "oklch(72% 0.0000 153.4)",
+          "oklch(84% 0.0000 153.4)",
+          "oklch(95% 0.0000 153.4)"
+        ]
+      },
+      "day-ink": {
+        "displayName": "淺色・正文",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0096 225.4)",
+          "oklch(27% 0.0184 225.4)",
+          "oklch(38% 0.0294 225.4)",
+          "oklch(49% 0.0368 225.4)",
+          "oklch(61% 0.0368 225.4)",
+          "oklch(72% 0.0301 225.4)",
+          "oklch(84% 0.0184 225.4)",
+          "oklch(95% 0.0059 225.4)"
+        ]
+      },
+      "day-quiet": {
+        "displayName": "淺色・輔助文字",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0087 227.7)",
+          "oklch(27% 0.0167 227.7)",
+          "oklch(38% 0.0268 227.7)",
+          "oklch(49% 0.0335 227.7)",
+          "oklch(61% 0.0335 227.7)",
+          "oklch(72% 0.0274 227.7)",
+          "oklch(84% 0.0167 227.7)",
+          "oklch(95% 0.0054 227.7)"
+        ]
+      },
+      "day-accent": {
+        "displayName": "淺色・主色",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.0238 178.7)",
+          "oklch(27% 0.0458 178.7)",
+          "oklch(38% 0.0733 178.7)",
+          "oklch(49% 0.0916 178.7)",
+          "oklch(61% 0.0916 178.7)",
+          "oklch(72% 0.0751 178.7)",
+          "oklch(84% 0.0458 178.7)",
+          "oklch(95% 0.0147 178.7)"
+        ]
+      },
+      "day-active": {
+        "displayName": "淺色・主按鈕移入",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.0201 181.2)",
+          "oklch(27% 0.0386 181.2)",
+          "oklch(38% 0.0618 181.2)",
+          "oklch(49% 0.0772 181.2)",
+          "oklch(61% 0.0772 181.2)",
+          "oklch(72% 0.0633 181.2)",
+          "oklch(84% 0.0386 181.2)",
+          "oklch(95% 0.0124 181.2)"
+        ]
+      },
+      "day-button": {
+        "displayName": "淺色・次按鈕",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0050 192.8)",
+          "oklch(27% 0.0096 192.8)",
+          "oklch(38% 0.0153 192.8)",
+          "oklch(49% 0.0192 192.8)",
+          "oklch(61% 0.0192 192.8)",
+          "oklch(72% 0.0157 192.8)",
+          "oklch(84% 0.0096 192.8)",
+          "oklch(95% 0.0031 192.8)"
+        ]
+      },
+      "day-on-button": {
+        "displayName": "淺色・主按鈕文字",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0000 153.4)",
+          "oklch(27% 0.0000 153.4)",
+          "oklch(38% 0.0000 153.4)",
+          "oklch(49% 0.0000 153.4)",
+          "oklch(61% 0.0000 153.4)",
+          "oklch(72% 0.0000 153.4)",
+          "oklch(84% 0.0000 153.4)",
+          "oklch(95% 0.0000 153.4)"
+        ]
+      },
+      "day-hover": {
+        "displayName": "淺色・次按鈕移入",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0072 193.8)",
+          "oklch(27% 0.0138 193.8)",
+          "oklch(38% 0.0221 193.8)",
+          "oklch(49% 0.0276 193.8)",
+          "oklch(61% 0.0276 193.8)",
+          "oklch(72% 0.0227 193.8)",
+          "oklch(84% 0.0138 193.8)",
+          "oklch(95% 0.0044 193.8)"
+        ]
+      },
+      "day-rule": {
+        "displayName": "淺色・分隔線",
+        "role": "neutral",
+        "tonalRamp": [
+          "oklch(15% 0.0037 207.9)",
+          "oklch(27% 0.0071 207.9)",
+          "oklch(38% 0.0113 207.9)",
+          "oklch(49% 0.0142 207.9)",
+          "oklch(61% 0.0142 207.9)",
+          "oklch(72% 0.0116 207.9)",
+          "oklch(84% 0.0071 207.9)",
+          "oklch(95% 0.0023 207.9)"
+        ]
+      },
+      "day-red": {
+        "displayName": "淺色・錄音與錯誤",
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.0414 19.2)",
+          "oklch(27% 0.0797 19.2)",
+          "oklch(38% 0.1275 19.2)",
+          "oklch(49% 0.1594 19.2)",
+          "oklch(61% 0.1594 19.2)",
+          "oklch(72% 0.1307 19.2)",
+          "oklch(84% 0.0797 19.2)",
+          "oklch(95% 0.0255 19.2)"
+        ]
+      },
+      "day-amber": {
+        "displayName": "淺色・暫停",
+        "role": "secondary",
+        "tonalRamp": [
+          "oklch(15% 0.0304 65.9)",
+          "oklch(27% 0.0585 65.9)",
+          "oklch(38% 0.0936 65.9)",
+          "oklch(49% 0.1170 65.9)",
+          "oklch(61% 0.1170 65.9)",
+          "oklch(72% 0.0960 65.9)",
+          "oklch(84% 0.0585 65.9)",
+          "oklch(95% 0.0187 65.9)"
+        ]
+      },
+      "day-portrait": {
+        "displayName": "淺色・頭像背景",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.0096 188.1)",
+          "oklch(27% 0.0185 188.1)",
+          "oklch(38% 0.0295 188.1)",
+          "oklch(49% 0.0369 188.1)",
+          "oklch(61% 0.0369 188.1)",
+          "oklch(72% 0.0303 188.1)",
+          "oklch(84% 0.0185 188.1)",
+          "oklch(95% 0.0059 188.1)"
+        ]
+      },
+      "day-ring-start": {
+        "displayName": "淺色・外環青綠",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.0248 176.5)",
+          "oklch(27% 0.0476 176.5)",
+          "oklch(38% 0.0762 176.5)",
+          "oklch(49% 0.0953 176.5)",
+          "oklch(61% 0.0953 176.5)",
+          "oklch(72% 0.0781 176.5)",
+          "oklch(84% 0.0476 176.5)",
+          "oklch(95% 0.0152 176.5)"
+        ]
+      },
+      "day-ring-end": {
+        "displayName": "淺色・外環藍",
+        "role": "primary",
+        "tonalRamp": [
+          "oklch(15% 0.0402 260.7)",
+          "oklch(27% 0.0774 260.7)",
+          "oklch(38% 0.1238 260.7)",
+          "oklch(49% 0.1547 260.7)",
+          "oklch(61% 0.1547 260.7)",
+          "oklch(72% 0.1269 260.7)",
+          "oklch(84% 0.0774 260.7)",
+          "oklch(95% 0.0248 260.7)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "clock": {
+        "displayName": "計時器",
+        "purpose": "計時器"
+      },
+      "headline": {
+        "displayName": "空白狀態標題",
+        "purpose": "空白狀態標題"
+      },
+      "body": {
+        "displayName": "即時文字稿",
+        "purpose": "即時文字稿"
+      },
+      "title": {
+        "displayName": "程式名稱",
+        "purpose": "程式名稱"
+      },
+      "section": {
+        "displayName": "右欄標題",
+        "purpose": "右欄標題"
+      },
+      "action": {
+        "displayName": "錄音控制",
+        "purpose": "錄音控制"
+      },
+      "detail": {
+        "displayName": "提示文字",
+        "purpose": "提示文字"
+      },
+      "label": {
+        "displayName": "狀態與資料夾",
+        "purpose": "狀態與資料夾"
+      },
+      "small": {
+        "displayName": "麥克風與頁尾",
+        "purpose": "麥克風與頁尾"
+      }
+    },
+    "motion": [
+      {
+        "name": "畫面更新間隔",
+        "value": "33ms",
+        "purpose": "有聲音反應時更新雙耳和外環。"
+      },
+      {
+        "name": "無輸入回復",
+        "value": "320ms",
+        "purpose": "超過此時間未收到音量資料便將目標音量歸零。"
+      }
+    ],
+    "shadows": [],
+    "breakpoints": [
+      {
+        "name": "左欄縮小計時器（小於）",
+        "value": "224px"
+      },
+      {
+        "name": "左欄縮小邊距（小於）",
+        "value": "240px"
+      },
+      {
+        "name": "右欄精簡工具列（小於）",
+        "value": "412px"
+      },
+      {
+        "name": "內容高度縮小計時器（小於）",
+        "value": "490px"
+      },
+      {
+        "name": "內容高度壓縮按鈕和頂列（小於）",
+        "value": "500px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "開始錄音",
+      "kind": "button",
+      "refersTo": "night-record",
+      "description": "準備就緒後顯示。",
+      "html": "<button type=\"button\" class=\"ds-night-record\" aria-label=\"開始錄音\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" fill=\"currentColor\"><circle cx=\"10\" cy=\"10\" r=\"7\"/></svg>開始錄音</button>",
+      "css": ".ds-night-record{background:#6be6d2;color:#0c2e34;font:700 17px \"Microsoft JhengHei UI\",sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;height:50px;width:100%;border:0;border-radius:11px;}.ds-night-record:hover,.ds-night-record:active{background:#89f4e2}.ds-night-record:focus-visible{outline:1px dotted currentColor;outline-offset:-5px}"
+    },
+    {
+      "name": "暫停錄音",
+      "kind": "button",
+      "refersTo": "night-pause",
+      "description": "錄音時顯示。",
+      "html": "<button type=\"button\" class=\"ds-night-pause\" aria-label=\"暫停錄音\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" fill=\"currentColor\"><rect x=\"4\" y=\"3\" width=\"4\" height=\"14\" rx=\"1\"/><rect x=\"12\" y=\"3\" width=\"4\" height=\"14\" rx=\"1\"/></svg>暫停錄音</button>",
+      "css": ".ds-night-pause{background:#6be6d2;color:#0c2e34;font:700 17px \"Microsoft JhengHei UI\",sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;height:50px;width:100%;border:0;border-radius:11px;}.ds-night-pause:hover,.ds-night-pause:active{background:#89f4e2}.ds-night-pause:focus-visible{outline:1px dotted currentColor;outline-offset:-5px}"
+    },
+    {
+      "name": "繼續錄音",
+      "kind": "button",
+      "refersTo": "night-resume",
+      "description": "暫停時顯示。",
+      "html": "<button type=\"button\" class=\"ds-night-resume\" aria-label=\"繼續錄音\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" fill=\"currentColor\"><path d=\"M4 2L17 10L4 18Z\"/></svg>繼續錄音</button>",
+      "css": ".ds-night-resume{background:#6be6d2;color:#0c2e34;font:700 17px \"Microsoft JhengHei UI\",sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;height:50px;width:100%;border:0;border-radius:11px;}.ds-night-resume:hover,.ds-night-resume:active{background:#89f4e2}.ds-night-resume:focus-visible{outline:1px dotted currentColor;outline-offset:-5px}"
+    },
+    {
+      "name": "停止並儲存",
+      "kind": "button",
+      "refersTo": "night-stop",
+      "description": "錄音或暫停時位於下方。",
+      "html": "<button type=\"button\" class=\"ds-night-stop\" aria-label=\"停止並儲存\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" fill=\"#ff8388\"><rect x=\"3\" y=\"3\" width=\"14\" height=\"14\" rx=\"2\"/></svg>停止並儲存</button>",
+      "css": ".ds-night-stop{background:#23354b;color:#ecf3fb;font:700 17px \"Microsoft JhengHei UI\",sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;height:50px;width:100%;border:0;border-radius:11px;}.ds-night-stop:hover,.ds-night-stop:active{background:#314761}.ds-night-stop:focus-visible{outline:1px dotted currentColor;outline-offset:-5px}"
+    },
+    {
+      "name": "載入模型中",
+      "kind": "button",
+      "refersTo": "night-disabled",
+      "description": "模型載入期間停用。",
+      "html": "<button type=\"button\" class=\"ds-night-disabled\" disabled aria-label=\"載入模型中\">載入模型中</button>",
+      "css": ".ds-night-disabled{background:#23354b;color:#a0b4cb;font:700 17px \"Microsoft JhengHei UI\",sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;height:50px;width:100%;border:0;border-radius:11px;}"
+    },
+    {
+      "name": "開啟資料夾",
+      "kind": "button",
+      "refersTo": "night-folder",
+      "description": "開啟儲存位置。",
+      "html": "<button type=\"button\" class=\"ds-night-folder\" aria-label=\"開啟資料夾\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" fill=\"currentColor\"><path d=\"M1 16V4Q1 2 3 2H7L10 5H17Q19 5 19 7V16Q19 18 17 18H3Q1 18 1 16ZM1 6H9L10 5\" stroke=\"currentColor\" fill=\"none\"/></svg>開啟資料夾</button>",
+      "css": ".ds-night-folder{background:#0a111c;color:#ecf3fb;font:700 15px \"Microsoft JhengHei UI\",sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;height:40px;width:145px;border:0;border-radius:11px;}.ds-night-folder:hover,.ds-night-folder:active{background:#23354b}.ds-night-folder:focus-visible{outline:1px dotted currentColor;outline-offset:-5px}.ds-night-folder svg{color:#a0b4cb}.ds-night-folder:hover svg,.ds-night-folder:active svg{color:#6be6d2}"
+    },
+    {
+      "name": "切換至淺色模式",
+      "kind": "button",
+      "refersTo": "night-theme",
+      "description": "深色模式中的太陽圖示。",
+      "html": "<button type=\"button\" class=\"ds-night-theme\" aria-label=\"切換至淺色模式\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" fill=\"currentColor\"><g fill=\"none\" stroke=\"currentColor\"><circle cx=\"10\" cy=\"10\" r=\"5\"/><path d=\"M10 0V3M10 17V20M0 10H3M17 10H20M3 3L5 5M15 15L17 17M3 17L5 15M15 5L17 3\"/></g></svg></button>",
+      "css": ".ds-night-theme{background:#0a111c;color:#a0b4cb;font:400 15px \"Microsoft JhengHei UI\",sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;height:40px;width:40px;border:0;border-radius:11px;}.ds-night-theme:hover,.ds-night-theme:active{background:#23354b}.ds-night-theme:focus-visible{outline:1px dotted currentColor;outline-offset:-5px}.ds-night-theme svg{color:#a0b4cb}.ds-night-theme:hover svg,.ds-night-theme:active svg{color:#6be6d2}"
+    },
+    {
+      "name": "錄音時間",
+      "kind": "custom",
+      "refersTo": "night-clock",
+      "description": "顯示已錄時間。",
+      "html": "<div class=\"ds-night-clock\">00:00:00</div>",
+      "css": ".ds-night-clock{background:#101d2c;color:#ecf3fb;font:400 39px \"Segoe UI\",sans-serif;text-align:center;}"
+    },
+    {
+      "name": "即時文字稿",
+      "kind": "custom",
+      "refersTo": "night-captions",
+      "description": "右欄唯讀文字。",
+      "html": "<textarea readonly class=\"ds-night-captions\" aria-label=\"即時文字稿\">說話後，這裡會顯示繁體字幕。</textarea>",
+      "css": ".ds-night-captions{background:#0a111c;color:#ecf3fb;font:400 23px \"Microsoft JhengHei UI\",sans-serif;border:0;resize:none;width:100%;}"
+    },
+    {
+      "name": "切換至深色模式",
+      "kind": "button",
+      "refersTo": "day-theme",
+      "description": "淺色模式中的月亮圖示。",
+      "html": "<button type=\"button\" class=\"ds-day-theme\" aria-label=\"切換至深色模式\"><svg aria-hidden=\"true\" width=\"20\" height=\"20\" fill=\"currentColor\"><path d=\"M9 1A9 9 0 1 1 2 15A10 10 0 0 0 9 1Z\" fill=\"none\" stroke=\"currentColor\"/></svg></button>",
+      "css": ".ds-day-theme{background:#ffffff;color:#506873;font:400 15px \"Microsoft JhengHei UI\",sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;height:40px;width:40px;border:0;border-radius:11px;}.ds-day-theme:hover,.ds-day-theme:active{background:#d7e9e8}.ds-day-theme:focus-visible{outline:1px dotted currentColor;outline-offset:-5px}.ds-day-theme svg{color:#506873}.ds-day-theme:hover svg,.ds-day-theme:active svg{color:#007464}"
+    }
+  ],
+  "narrative": {
+    "northStar": "左側錄音，右側讀稿",
+    "overview": "左欄集中顯示角色頭像、錄音時間、狀態與控制按鈕。右欄保留完整的閱讀空間，頂端可開啟資料夾和切換主題。",
+    "keyCharacteristics": [
+      "深色為預設，淺色沿用相同配置。",
+      "角色雙耳和外環跟隨收音強弱變化。"
+    ],
+    "rules": [
+      {
+        "name": "狀態提示",
+        "section": "colors",
+        "body": "準備就緒用青綠，錄音中用紅色，已暫停用琥珀色。三種狀態都在計時器下方顯示同色圓點與文字。"
+      }
+    ],
+    "dos": [
+      "縮小視窗時保留兩欄與文字稿字級。",
+      "暫停時保留已辨識的文字與停止儲存操作。"
+    ],
+    "donts": [
+      "不要把停止和儲存拆成兩個步驟。",
+      "不要在待機或暫停時模擬收音動態。"
+    ]
+  }
+}

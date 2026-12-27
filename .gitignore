@@ -1,0 +1,8 @@
+/target/
+/dist/
+/models/
+*.wav
+*.parquet
+*.tar.bz2
+__pycache__/
+*.lnk
