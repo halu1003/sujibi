@@ -108,7 +108,11 @@ def score(names):
     from opencc import OpenCC
     cc = OpenCC("t2s")
     def read(name):
-        for text in json.loads(Path(name+".json").read_text()):
+        if name.startswith("eval-"):
+            lines = Path(name + ".hyp").read_text(encoding="utf-8").splitlines()
+        else:
+            lines = json.loads(Path(name+".json").read_text())
+        for text in lines:
             norm = cc.convert(unicodedata.normalize("NFKC", text).lower())
             yield "".join(c for c in norm if c.isalnum())
     for name in names:

@@ -1,4 +1,8 @@
-use crate::{asr::Engine, mic::Mic};
+use crate::{
+    asr::Engine,
+    mic::Mic,
+    playback::{Output, Playback},
+};
 use std::{
     fs::{self, File},
     io::{BufReader, BufWriter, Read, Seek, SeekFrom, Write},
@@ -17,25 +21,44 @@ pub enum Event {
     Ready,
     Started,
     Paused(bool),
-    Level(u32, [f32; 10]),
+    Level(u32, [f32; 10], bool),
     Text(String, bool),
     Saving,
-    Saved(String),
+    Reviewing(String),
+    Saved(String, Res<String>),
     Error(String),
 }
 
 pub struct Request {
     pub stop: Arc<AtomicBool>,
     pub pause: Arc<AtomicBool>,
+    pub cancel_review: Arc<AtomicBool>,
     pub folder: PathBuf,
+    pub output: Option<Output>,
     pub replay: Option<PathBuf>,
 }
 
 type Res<T> = Result<T, String>;
 
 pub fn worker(model: PathBuf, rx: mpsc::Receiver<Request>, tx: Sender<Event>) {
-    let mut engine = match Engine::load(&model) {
-        Ok(m) => m,
+    work(model, rx, tx, crate::terms::Glossary::local)
+}
+
+fn work(
+    model: PathBuf,
+    rx: mpsc::Receiver<Request>,
+    tx: Sender<Event>,
+    glossary: impl Fn() -> Res<crate::terms::Glossary>,
+) {
+    let load = || {
+        if std::env::args_os().any(|arg| arg == "--paraformer") {
+            Engine::load_with(&model, crate::asr::Backend::Paraformer)
+        } else {
+            Engine::load(&model)
+        }
+    };
+    let mut engine = match load() {
+        Ok(m) => Some(m),
         Err(e) => {
             let _ = tx.send(Event::Error(e));
             return;
@@ -43,9 +66,28 @@ pub fn worker(model: PathBuf, rx: mpsc::Receiver<Request>, tx: Sender<Event>) {
     };
     let _ = tx.send(Event::Ready);
     for request in rx {
-        let result = session(&mut engine, request, &tx);
+        let folder = request.folder.clone();
+        let cancel = request.cancel_review.clone();
+        let result = (|| {
+            if engine.is_none() {
+                engine = Some(load()?);
+            }
+            session(engine.as_mut().unwrap(), request, &tx)
+        })();
         let _ = tx.send(match result {
-            Ok(name) => Event::Saved(name),
+            Ok(name) => {
+                // Only review after the WAV header and the original TXT have been finalized.
+                drop(engine.take());
+                let wav = folder.join(&name).with_extension("wav");
+                let reviewed = glossary()
+                    .and_then(|terms| {
+                        crate::review::run(&wav, &model, &terms, &cancel, |progress| {
+                            let _ = tx.send(Event::Reviewing(progress));
+                        })
+                    })
+                    .and_then(|file| fs::read_to_string(file).map_err(disk));
+                Event::Saved(name, reviewed)
+            }
             Err(e) => Event::Error(e),
         });
     }
@@ -102,11 +144,21 @@ fn session(engine: &mut Engine, req: Request, tx: &Sender<Event>) -> Res<String>
     } else {
         None
     };
+    let stereo = req.output.is_some();
+    let spec = hound::WavSpec {
+        channels: if stereo { 2 } else { 1 },
+        ..SPEC
+    };
+    let mut remote = if stereo {
+        Some(engine.second_channel()?)
+    } else {
+        None
+    };
     let (path, wav, mut txt) = create_pair(&req.folder)?;
-    let mut out = hound::WavWriter::new(BufWriter::new(wav), SPEC).map_err(disk)?;
+    let mut out = hound::WavWriter::new(BufWriter::new(wav), spec).map_err(disk)?;
     out.flush().map_err(disk)?;
     let mut input = BufReader::new(File::open(&path).map_err(disk)?);
-    // Hound writes a standard 44-byte header for 16-bit mono PCM.
+    // Hound uses a 44-byte PCM header for both mono and stereo at 16 bits.
     input.seek(SeekFrom::Start(44)).map_err(disk)?;
     let available = AtomicU32::new(0);
     // File offsets and pause boundaries travel in capture order, even when
@@ -124,19 +176,30 @@ fn session(engine: &mut Engine, req: Request, tx: &Sender<Event>) -> Res<String>
         let latest = &available;
         let capture = scope.spawn(move || -> Res<()> {
             let out = writer;
-            let mut push = |pcm: &[i16]| -> Res<()> {
-                if out.len() > u32::MAX / 2 - 4096 {
+            let mut push = |pcm: &[i16], other: Option<&[i16]>| -> Res<()> {
+                if out.duration() > (u32::MAX / 2 - 4096) / spec.channels as u32 {
                     return Err("WAV 已接近 4 GB，請開始下一段錄音。".into());
                 }
-                for &x in pcm {
-                    out.write_sample(x).map_err(disk)?
+                for (i, &x) in pcm.iter().enumerate() {
+                    out.write_sample(x).map_err(disk)?;
+                    if let Some(output) = other {
+                        out.write_sample(output[i]).map_err(disk)?;
+                    }
                 }
                 out.flush().map_err(disk)?;
-                latest.store(out.len(), Ordering::Release);
+                latest.store(out.duration(), Ordering::Release);
                 progress
-                    .send(Progress::Written(out.len()))
+                    .send(Progress::Written(out.duration()))
                     .map_err(|_| "字幕處理已中斷。")?;
-                let _ = tx.send(Event::Level(out.len(), crate::avatar::envelope(pcm)));
+                let mut levels = crate::avatar::envelope(pcm);
+                let mut system_active = false;
+                if let Some(remote) = other {
+                    system_active = remote.iter().any(|x| x.unsigned_abs() > 40);
+                    for (a, b) in levels.iter_mut().zip(crate::avatar::envelope(remote)) {
+                        *a = a.max(b);
+                    }
+                }
+                let _ = tx.send(Event::Level(out.duration(), levels, system_active));
                 Ok(())
             };
             let mut replay = req
@@ -146,29 +209,53 @@ fn session(engine: &mut Engine, req: Request, tx: &Sender<Event>) -> Res<String>
                 .transpose()
                 .map_err(disk)?;
             if let Some(source) = &replay {
-                if source.spec() != SPEC {
-                    return Err("測試音檔需為 16 kHz 單聲道 PCM16。".into());
+                if source.spec() != spec {
+                    return Err("測試音檔需為 16 kHz PCM16 且聲道數須相符。".into());
                 }
             }
-            let _ = tx.send(Event::Started);
+            let mut first = true;
             while !stop.load(Ordering::Acquire) {
+                let mut playback = if replay.is_none() {
+                    req.output.as_ref().map(Playback::open).transpose()?
+                } else {
+                    None
+                };
+                if let Some(p) = &playback {
+                    p.start()?;
+                }
+                let _ = tx.send(if first {
+                    Event::Started
+                } else {
+                    Event::Paused(false)
+                });
+                first = false;
                 if let Some(source) = &mut replay {
                     while !pause.load(Ordering::Acquire) && !stop.load(Ordering::Acquire) {
                         let pcm = source
                             .samples::<i16>()
-                            .take(1600)
+                            .take(1600 * spec.channels as usize)
                             .collect::<Result<Vec<_>, _>>()
                             .map_err(disk)?;
                         if pcm.is_empty() {
                             return Ok(());
                         }
-                        push(&pcm)?;
+                        if stereo {
+                            let (left, right): (Vec<_>, Vec<_>) =
+                                pcm.chunks_exact(2).map(|x| (x[0], x[1])).unzip();
+                            push(&left, Some(&right))?;
+                        } else {
+                            push(&pcm, None)?;
+                        }
                         thread::sleep(Duration::from_millis(100));
                     }
                 } else if let Some(mut source) = mic.take() {
-                    source.record(stop, pause, &mut push)?;
+                    source.record(stop, pause, |local| {
+                        let system = playback.as_mut().map(|p| p.read(local.len())).transpose()?;
+                        push(local, system.as_deref())
+                    })?;
                     // Drop closes the device before we acknowledge the pause.
                 }
+                drop(playback);
                 if stop.load(Ordering::Acquire) {
                     break;
                 }
@@ -185,17 +272,43 @@ fn session(engine: &mut Engine, req: Request, tx: &Sender<Event>) -> Res<String>
                 if replay.is_none() {
                     mic = Some(Mic::open()?);
                 }
-                let _ = tx.send(Event::Paused(false));
             }
             Ok(())
         });
         let mut cursor = 0;
-        let mut buf = [0u8; 3200];
-        let mut emit = |s: String, stable: bool| -> Res<()> {
+        let mut buf = [0u8; 6400];
+        let stride = spec.channels as usize * 2;
+        let mut publish = |s: String, stable: bool, label: &str| -> Res<()> {
+            let s = if s.is_empty() || !stereo {
+                s
+            } else {
+                format!("【{label}】{s}")
+            };
             if stable && !s.is_empty() {
                 writeln!(txt, "{s}").map_err(disk)?;
             }
             let _ = tx.send(Event::Text(s, stable));
+            Ok(())
+        };
+        let mut process = |data: Option<(&[u8], bool)>| -> Res<()> {
+            for (idx, channel) in std::iter::once(&mut *engine)
+                .chain(remote.iter_mut())
+                .enumerate()
+            {
+                let mut emit =
+                    |s, stable| publish(s, stable, if idx == 0 { "麥克風" } else { "電腦" });
+                if let Some((bytes, live)) = data {
+                    let off = idx * 2;
+                    let pcm: Vec<_> = bytes
+                        .chunks_exact(stride)
+                        .map(|x| i16::from_le_bytes([x[off], x[off + 1]]) as f32 / 32768.)
+                        .collect();
+                    channel.feed(&pcm, live, &mut emit)?;
+                } else {
+                    channel.finish(&mut emit)?;
+                    channel.reset();
+                }
+            }
             Ok(())
         };
         let decode = (|| -> Res<()> {
@@ -203,34 +316,27 @@ fn session(engine: &mut Engine, req: Request, tx: &Sender<Event>) -> Res<String>
             for update in updates {
                 let Progress::Written(end) = update else {
                     if pending {
-                        engine.finish(&mut emit)?;
+                        process(None)?;
                     }
-                    engine.reset();
+
                     pending = false;
                     continue;
                 };
                 let n = (end - cursor) as usize;
-                if n > buf.len() / 2 {
+                if n > buf.len() / stride {
                     return Err("收音區塊大小異常。".into());
                 }
                 pending = true;
-                input.read_exact(&mut buf[..n * 2]).map_err(disk)?;
-                let pcm = buf[..n * 2]
-                    .chunks_exact(2)
-                    .map(|x| i16::from_le_bytes([x[0], x[1]]) as f32 / 32768.)
-                    .collect::<Vec<_>>();
+                input.read_exact(&mut buf[..n * stride]).map_err(disk)?;
                 cursor += n as u32;
-                engine.feed(
-                    &pcm,
-                    available.load(Ordering::Acquire).saturating_sub(cursor) <= 3200
-                        && !pause.load(Ordering::Acquire)
-                        && !stop.load(Ordering::Acquire),
-                    &mut emit,
-                )?;
+                let live = available.load(Ordering::Acquire).saturating_sub(cursor) <= 3200
+                    && !pause.load(Ordering::Acquire)
+                    && !stop.load(Ordering::Acquire);
+                process(Some((&buf[..n * stride], live)))?;
             }
             let _ = tx.send(Event::Saving);
             if pending {
-                engine.finish(&mut emit)?;
+                process(None)?;
             }
             Ok(())
         })();
@@ -269,9 +375,11 @@ fn real_time_replay() {
     for name in ["silence", "speech"] {
         let path = root.join(format!("{name}.wav"));
         let req = Request {
+            cancel_review: Default::default(),
             stop: Arc::new(AtomicBool::new(false)),
             pause: Arc::new(AtomicBool::new(false)),
             folder: folder.clone(),
+            output: None,
             replay: Some(path.clone()),
         };
         let (tx, rx) = mpsc::channel();
@@ -340,9 +448,11 @@ fn pause_resume_then_save_while_paused() {
     let stop = Arc::new(AtomicBool::new(false));
     let pause = Arc::new(AtomicBool::new(false));
     let req = Request {
+        cancel_review: Default::default(),
         stop: stop.clone(),
         pause: pause.clone(),
         folder: folder.clone(),
+        output: None,
         replay: Some(path.clone()),
     };
     let (tx, rx) = mpsc::channel();
@@ -356,7 +466,7 @@ fn pause_resume_then_save_while_paused() {
         let mut held_count = 0;
         for event in rx {
             match event {
-                Event::Level(n, _) => {
+                Event::Level(n, _, _) => {
                     assert!(!paused, "samples received during pause");
                     assert!(n > count);
                     count = n;
@@ -405,5 +515,104 @@ fn pause_resume_then_save_while_paused() {
     println!(
         "Two pauses, {} samples, saved while paused: {}",
         count, text
+    );
+}
+
+#[cfg(test)]
+#[test]
+#[ignore = "needs Common Voice fixture and local ASR models"]
+fn split_meeting_tracks() {
+    let root = PathBuf::from(std::env::var_os("SUJIBI_FIXTURES").unwrap());
+    let folder = root.join("雙聲道測試");
+    fs::create_dir_all(&folder).unwrap();
+    let models = PathBuf::from(std::env::var_os("SUJIBI_MODELS").unwrap());
+    let input = folder.join(format!("stereo-{}.wav", std::process::id()));
+    let mut wav = hound::WavWriter::create(
+        &input,
+        hound::WavSpec {
+            channels: 2,
+            ..SPEC
+        },
+    )
+    .unwrap();
+    let left: Vec<_> = hound::WavReader::open(root.join("0.wav"))
+        .unwrap()
+        .into_samples::<i16>()
+        .map(Result::unwrap)
+        .collect();
+    let right: Vec<_> = hound::WavReader::open(root.join("20.wav"))
+        .unwrap()
+        .into_samples::<i16>()
+        .map(Result::unwrap)
+        .collect();
+    // Both people speak at the same time. Each recognizer must retain its own words.
+    for i in 0..left.len().max(right.len()) {
+        wav.write_sample(*left.get(i).unwrap_or(&0)).unwrap();
+        wav.write_sample(*right.get(i).unwrap_or(&0)).unwrap();
+    }
+    wav.finalize().unwrap();
+    let req = Request {
+        cancel_review: Default::default(),
+        folder: folder.clone(),
+        stop: Arc::new(AtomicBool::new(false)),
+        pause: Arc::new(AtomicBool::new(false)),
+        output: Some(Output::default()),
+        replay: Some(input.clone()),
+    };
+    let (tx, rx) = mpsc::channel();
+    let (send, requests) = mpsc::channel();
+    send.send(req).unwrap();
+    drop(send);
+    let handle = thread::spawn(move || {
+        work(models, requests, tx, || {
+            crate::terms::Glossary::parse("測試卡,刷卡")
+        })
+    });
+    let mut stages = Vec::new();
+    let mut active = false;
+    let mut saving = false;
+    let (name, reviewed) = loop {
+        match rx.recv_timeout(Duration::from_secs(180)).unwrap() {
+            Event::Saving => saving = true,
+            Event::Reviewing(stage) => {
+                assert!(saving);
+                stages.push(stage);
+            }
+            Event::Level(_, _, true) => active = true,
+            Event::Saved(name, reviewed) => break (name, reviewed.unwrap()),
+            Event::Error(msg) => panic!("{msg}"),
+            _ => {}
+        }
+    };
+    handle.join().unwrap();
+    let path = folder.join(name);
+    println!("review: {reviewed} phases: {stages:?}");
+    assert!(active);
+    for stage in ["1/3", "2/3"] {
+        assert!(stages.iter().any(|s| s.starts_with(stage)));
+    }
+    assert!(reviewed.contains("測試卡") && reviewed.contains("【電腦】"));
+    assert_eq!(
+        fs::read_to_string(path.with_extension("複核.txt")).unwrap(),
+        reviewed
+    );
+    assert!(
+        fs::read_to_string(path.with_extension("核對清單.txt"))
+            .unwrap()
+            .contains("詞庫調整")
+    );
+    let text = fs::read_to_string(path.with_extension("txt")).unwrap();
+    println!("{text}");
+    assert!(
+        text.lines()
+            .any(|s| s.starts_with("【麥克風】") && s.contains("刷卡"))
+    );
+    assert!(
+        text.lines()
+            .any(|s| s.starts_with("【電腦】") && s.contains("東西"))
+    );
+    assert_eq!(
+        fs::read(input).unwrap(),
+        fs::read(path.with_extension("wav")).unwrap()
     );
 }

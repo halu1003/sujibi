@@ -28,6 +28,8 @@ const FOLDER: usize = 102;
 const TEXT: usize = 103;
 const PAUSE: usize = 104;
 const THEME: usize = 105;
+const SOURCE: usize = 106;
+const TERMS: usize = 107;
 
 #[derive(Clone, Copy)]
 struct Palette {
@@ -110,7 +112,7 @@ unsafe fn apply_theme(h: HWND, dark: bool) {
         })
         .as_ptr(),
     );
-    for id in [ACTION, PAUSE, TEXT, FOLDER, THEME] {
+    for id in [ACTION, PAUSE, TEXT, FOLDER, THEME, SOURCE, TERMS] {
         InvalidateRect(GetDlgItem(h, id as _), null(), 1);
     }
     InvalidateRect(h, null(), 1);
@@ -172,12 +174,15 @@ enum Phase {
     Failed,
 }
 struct View {
+    output: Option<crate::playback::Output>,
+    last_playback: u32,
     phase: Phase,
     folder: PathBuf,
     commands: Sender<Request>,
     events: Receiver<Event>,
     stop: Arc<AtomicBool>,
     pause: Arc<AtomicBool>,
+    cancel_review: Arc<AtomicBool>,
     closing: bool,
     seconds: u32,
     motion: Motion,
@@ -185,6 +190,8 @@ struct View {
     committed: String,
     draft: String,
     name: String,
+    progress: String,
+    reviewed: bool,
     font: HFONT,
 }
 thread_local! { static STATE:RefCell<Option<View>>=const {RefCell::new(None)}; }
@@ -306,7 +313,7 @@ unsafe fn draw_button(b: &DRAWITEMSTRUCT) {
     ScreenToClient(b.hwndItem, &mut mouse);
     let hot = PtInRect(&r, mouse) != 0 || b.itemState & ODS_SELECTED != 0;
     let enabled = b.itemState & ODS_DISABLED == 0;
-    let head = id == FOLDER || id == THEME;
+    let head = id == FOLDER || id == THEME || id == TERMS;
     let stop = text.starts_with("停止");
     let primary = !head && !stop && enabled;
     let color = if head {
@@ -327,7 +334,57 @@ unsafe fn draw_button(b: &DRAWITEMSTRUCT) {
     };
     fill(dc, r, if head { c.paper } else { c.panel });
     rounded(dc, r, color, p(22));
-    if head {
+    if id == TERMS {
+        label(
+            dc,
+            r,
+            &text,
+            p(15),
+            true,
+            if enabled { c.accent } else { c.quiet },
+            DT_CENTER,
+        );
+    } else if id == SOURCE {
+        fill(dc, r, c.panel);
+        if hot && enabled {
+            rounded(dc, r, c.button, p(12));
+        }
+        let mid = r.right / 2;
+        let dx = if text.starts_with("電腦") {
+            p(68)
+        } else {
+            p(55)
+        };
+        glyph(
+            dc,
+            rect(mid - dx, 0, mid - dx + p(19), r.bottom),
+            if text.starts_with("電腦") {
+                "\u{e7f6}"
+            } else {
+                "\u{e720}"
+            },
+            p(15),
+            c.quiet,
+        );
+        label(
+            dc,
+            rect(p(4), 0, r.right, r.bottom),
+            &text,
+            p(14),
+            false,
+            if enabled { c.accent } else { c.quiet },
+            DT_CENTER,
+        );
+        if enabled {
+            glyph(
+                dc,
+                rect(mid + dx - p(12), 0, mid + dx + p(4), r.bottom),
+                "\u{e70d}",
+                p(10),
+                c.quiet,
+            );
+        }
+    } else if head {
         let icon = if id == THEME {
             if DARK.get() { "\u{e706}" } else { "\u{e708}" }
         } else {
@@ -422,12 +479,27 @@ impl View {
             Phase::Loading => ("載入模型中", false),
             Phase::Starting => ("開啟麥克風中", false),
             Phase::Recording | Phase::Paused => ("停止並儲存", true),
+            Phase::Saving if self.cancel_review.load(Ordering::Acquire) => ("停止複核中", false),
+            Phase::Saving if !self.progress.is_empty() => ("停止複核", true),
             Phase::Saving => ("正在儲存", false),
             Phase::Failed => ("無法錄音", false),
             _ => ("開始錄音", true),
         };
         SetWindowTextW(button, wide(text).as_ptr());
         EnableWindow(button, on as _);
+        let source = GetDlgItem(hwnd, SOURCE as _);
+        SetWindowTextW(
+            source,
+            wide(if self.output.is_some() {
+                "電腦＋麥克風"
+            } else {
+                "僅麥克風"
+            })
+            .as_ptr(),
+        );
+        EnableWindow(source, (!self.busy()) as _);
+        EnableWindow(GetDlgItem(hwnd, TERMS as _), (!self.busy()) as _);
+        InvalidateRect(source, null(), 0);
         let pause = GetDlgItem(hwnd, PAUSE as _);
         let active = matches!(phase, Phase::Recording | Phase::Paused);
         SetWindowTextW(
@@ -446,6 +518,55 @@ impl View {
         InvalidateRect(button, null(), 0);
         InvalidateRect(hwnd, null(), 0);
     }
+    unsafe fn choose_source(&mut self, hwnd: HWND) {
+        if self.busy() {
+            return;
+        }
+        let outputs = crate::playback::outputs().unwrap_or_default();
+        let menu = CreatePopupMenu();
+        if menu.is_null() {
+            return;
+        }
+        let add = |id: usize, title: &str, checked: bool| {
+            let flags = if checked { MF_CHECKED } else { MF_STRING };
+            AppendMenuW(menu, flags, id, wide(&title.replace('&', "&&")).as_ptr());
+        };
+        add(1, "僅麥克風（現場）", self.output.is_none());
+        add(
+            2,
+            "麥克風＋預設播放裝置",
+            self.output.as_ref().is_some_and(|v| v.name.is_empty()),
+        );
+        if !outputs.is_empty() {
+            AppendMenuW(menu, MF_SEPARATOR, 0, null());
+        }
+        for (i, device) in outputs.iter().enumerate() {
+            add(
+                i + 3,
+                &format!("麥克風＋{}", device.name),
+                self.output.as_ref().is_some_and(|v| v.name == device.name),
+            );
+        }
+        let mut r = RECT::default();
+        GetWindowRect(GetDlgItem(hwnd, SOURCE as _), &mut r);
+        let choice = TrackPopupMenu(
+            menu,
+            TPM_RETURNCMD | TPM_NONOTIFY | TPM_BOTTOMALIGN,
+            r.left,
+            r.top,
+            0,
+            hwnd,
+            null(),
+        );
+        DestroyMenu(menu);
+        self.output = match choice {
+            1 => None,
+            2 => Some(Default::default()),
+            n if n >= 3 => outputs.get(n as usize - 3).cloned(),
+            _ => return,
+        };
+        self.phase(hwnd, self.phase);
+    }
     unsafe fn stop(&mut self, hwnd: HWND) {
         self.stop.store(true, Ordering::Release);
         self.phase(hwnd, Phase::Saving);
@@ -453,16 +574,35 @@ impl View {
     unsafe fn action(&mut self, hwnd: HWND) {
         match self.phase {
             Phase::Recording | Phase::Paused => self.stop(hwnd),
+            Phase::Saving if !self.progress.is_empty() => {
+                if MessageBoxW(
+                    hwnd,
+                    w!(
+                        "原始 WAV 和 TXT 已儲存。要停止這次複核嗎？\n之後可用「複核錄音」重新處理。"
+                    ),
+                    w!("停止複核"),
+                    MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION,
+                ) == IDYES
+                {
+                    self.cancel_review.store(true, Ordering::Release);
+                    self.phase(hwnd, Phase::Saving);
+                }
+            }
             Phase::Saved | Phase::Idle => {
+                self.cancel_review = Default::default();
+                self.progress.clear();
+                self.reviewed = false;
                 self.stop = Arc::new(AtomicBool::new(false));
                 self.pause = Arc::new(AtomicBool::new(false));
                 self.phase(hwnd, Phase::Starting);
                 if self
                     .commands
                     .send(Request {
+                        cancel_review: self.cancel_review.clone(),
                         stop: self.stop.clone(),
                         pause: self.pause.clone(),
                         folder: self.folder.clone(),
+                        output: self.output.clone(),
                         replay: None,
                     })
                     .is_err()
@@ -518,6 +658,7 @@ impl View {
                 }
                 Event::Started => {
                     self.seconds = 0;
+                    self.last_playback = 0;
                     self.motion = Motion::default();
                     self.committed.clear();
                     self.draft.clear();
@@ -527,7 +668,10 @@ impl View {
                         self.phase(hwnd, Phase::Recording)
                     }
                 }
-                Event::Level(n, v) => {
+                Event::Level(n, v, active) => {
+                    if active {
+                        self.last_playback = n / 16000 + 1;
+                    }
                     let old = self.seconds;
                     self.seconds = n / 16000;
                     if self.phase == Phase::Recording {
@@ -555,7 +699,32 @@ impl View {
                     self.update_text(hwnd);
                 }
                 Event::Saving => self.phase(hwnd, Phase::Saving),
-                Event::Saved(name) => {
+                Event::Reviewing(stage) => {
+                    self.progress = stage;
+                    self.phase(hwnd, Phase::Saving);
+                }
+                Event::Saved(name, result) => {
+                    self.progress.clear();
+                    self.reviewed = result.is_ok();
+                    match result {
+                        Ok(text) => {
+                            let start = text.ceil_char_boundary(text.len().saturating_sub(48000));
+                            self.committed =
+                                text[start..].lines().collect::<Vec<_>>().join("\r\n\r\n");
+                        }
+                        Err(e) if e == crate::review::CANCELLED => {}
+                        Err(e) => {
+                            MessageBoxW(
+                                hwnd,
+                                wide(&format!(
+                                    "WAV 和原始 TXT 已儲存。\n{e}\n可稍後用「複核錄音」重新處理。"
+                                ))
+                                .as_ptr(),
+                                w!("複核未完成"),
+                                MB_ICONWARNING,
+                            );
+                        }
+                    }
                     self.name = name;
                     self.draft.clear();
                     self.update_text(hwnd);
@@ -639,7 +808,11 @@ impl View {
             label(
                 dc,
                 rect(l + edge, 0, w - edge - m.folder_width - p(54), top),
-                "即時文字稿",
+                if self.reviewed {
+                    "複核文字稿"
+                } else {
+                    "即時文字稿"
+                },
                 p(if m.compact { 17 } else { 20 }),
                 true,
                 c.ink,
@@ -652,7 +825,9 @@ impl View {
                 Phase::Starting => ("開啟麥克風中", c.quiet),
                 Phase::Recording => ("錄音中", c.red),
                 Phase::Paused => ("已暫停", c.amber),
+                Phase::Saving if !self.progress.is_empty() => ("原檔已存 · 複核中", c.accent),
                 Phase::Saving => ("正在儲存", c.quiet),
+                Phase::Saved if self.reviewed => ("複核完成", c.accent),
                 Phase::Saved => ("已儲存 WAV 和 TXT", c.accent),
                 Phase::Failed => ("無法載入模型", c.red),
             };
@@ -691,24 +866,6 @@ impl View {
                 tint,
                 DT_CENTER,
             );
-            let bottom = h - p(if h < p(500) { 25 } else { 32 });
-            glyph(
-                dc,
-                rect(l / 2 - p(56), bottom - p(13), l / 2 - p(36), bottom + p(13)),
-                "\u{e720}",
-                p(16),
-                c.quiet,
-            );
-            label(
-                dc,
-                rect(p(21), bottom - p(14), l, bottom + p(14)),
-                "預設麥克風",
-                p(14),
-                false,
-                c.quiet,
-                DT_CENTER,
-            );
-
             let mid = (w + l) / 2;
             let footer = h - p(54);
             if self.committed.is_empty() && self.draft.is_empty() {
@@ -738,6 +895,9 @@ impl View {
                     Phase::Saved => ("沒有辨識到語音", "音檔已儲存，文字稿是空白的。"),
                     Phase::Failed => ("無法啟動辨識", "請檢查模型檔案，再重新開啟。"),
                     Phase::Loading => ("正在準備離線辨識", "模型載入後即可開始錄音。"),
+                    _ if self.output.is_some() => {
+                        ("耳機會議", "錄下麥克風和此裝置的所有播放聲音。")
+                    }
                     _ => ("準備好就開始吧", "按下「開始錄音」，這裡會顯示字幕。"),
                 };
                 label(
@@ -768,7 +928,20 @@ impl View {
                 p(15),
                 c.quiet,
             );
-            let local = if !self.name.is_empty() && !m.compact {
+            let missing = self.output.is_some()
+                && self.phase == Phase::Recording
+                && self.seconds.saturating_sub(self.last_playback) >= 8;
+            let local = if !self.progress.is_empty() {
+                self.progress.as_str()
+            } else if missing {
+                "未收到電腦聲音"
+            } else if self.output.is_some() && self.phase == Phase::Recording {
+                if self.last_playback > 0 && self.seconds <= self.last_playback {
+                    "電腦有聲音"
+                } else {
+                    "等待電腦聲音"
+                }
+            } else if !self.name.is_empty() && !m.compact {
                 self.name.as_str()
             } else {
                 "本機辨識"
@@ -779,29 +952,8 @@ impl View {
                 local,
                 p(14),
                 false,
-                c.quiet,
+                if missing { c.amber } else { c.quiet },
                 DT_LEFT,
-            );
-            let right = if self.committed.is_empty() && self.draft.is_empty() {
-                "繁體中文".into()
-            } else {
-                format!(
-                    "{} 字",
-                    self.committed
-                        .chars()
-                        .chain(self.draft.chars())
-                        .filter(|ch| !ch.is_whitespace())
-                        .count()
-                )
-            };
-            label(
-                dc,
-                rect(w - edge - p(90), footer, w - edge, h),
-                &right,
-                p(14),
-                false,
-                c.quiet,
-                DT_RIGHT,
             );
         }
         if ps.rcPaint.left < pic.right
@@ -836,6 +988,98 @@ impl View {
         EndPaint(hwnd, &ps);
     }
 }
+unsafe fn manage_terms(hwnd: HWND) -> Result<(), String> {
+    use crate::terms::{self, Glossary};
+    use std::os::windows::ffi::OsStringExt;
+    use windows_sys::Win32::UI::Controls::Dialogs::*;
+    let file = terms::path()?;
+    let summary = match Glossary::local() {
+        Ok(g) => format!("本機詞庫  ·  {} 個正名", g.count),
+        Err(_) => "詞庫無法讀取，請重新匯入".into(),
+    };
+    let menu = CreatePopupMenu();
+    if menu.is_null() {
+        return Err("無法開啟選單。".into());
+    }
+    AppendMenuW(menu, MF_GRAYED, 0, wide(&summary).as_ptr());
+    AppendMenuW(menu, MF_STRING, 1, w!("匯入詞庫…"));
+    AppendMenuW(menu, MF_STRING, 2, w!("查看匯入格式"));
+    if file.is_file() {
+        AppendMenuW(menu, MF_STRING, 3, w!("清除本機詞庫…"));
+    }
+    let mut r = RECT::default();
+    GetWindowRect(GetDlgItem(hwnd, TERMS as _), &mut r);
+    let choice = TrackPopupMenu(
+        menu,
+        TPM_RETURNCMD | TPM_NONOTIFY | TPM_BOTTOMALIGN | TPM_RIGHTALIGN,
+        r.right,
+        r.top,
+        0,
+        hwnd,
+        null(),
+    );
+    DestroyMenu(menu);
+    let confirm = |msg: &str| {
+        MessageBoxW(
+            hwnd,
+            wide(msg).as_ptr(),
+            w!("專有名詞"),
+            MB_YESNO | MB_DEFBUTTON2 | MB_ICONQUESTION,
+        ) == IDYES
+    };
+    match choice {
+        1 => {
+            let mut buf = vec![0u16; 32768];
+            let mut picker = OPENFILENAMEW {
+                lStructSize: size_of::<OPENFILENAMEW>() as u32,
+                hwndOwner: hwnd,
+                lpstrFile: buf.as_mut_ptr(),
+                nMaxFile: buf.len() as u32,
+                lpstrFilter: w!("UTF-8 詞庫 (*.txt;*.csv;*.tsv)\0*.txt;*.csv;*.tsv\0"),
+                lpstrTitle: w!("匯入專有名詞，每行填入正名和選填的誤辨詞"),
+                Flags: OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST | OFN_EXPLORER,
+                ..Default::default()
+            };
+            if GetOpenFileNameW(&mut picker) == 0 {
+                if CommDlgExtendedError() != 0 {
+                    return Err("無法開啟選檔視窗。".into());
+                }
+                return Ok(());
+            }
+            let n = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+            let input = PathBuf::from(std::ffi::OsString::from_wide(&buf[..n]));
+            let (list, text) = Glossary::read(&input)?;
+            if confirm(&format!(
+                "匯入 {} 個正名並取代本機詞庫？\n只用於儲存後的複核，原始文字稿維持不變。",
+                list.count
+            )) {
+                terms::save(&file, &text)?;
+                MessageBoxW(
+                    hwnd,
+                    w!("詞庫已儲存，下次複核時自動套用。"),
+                    w!("專有名詞"),
+                    MB_ICONINFORMATION,
+                );
+            }
+        }
+        2 => {
+            MessageBoxW(
+                hwnd,
+                w!(
+                    "請使用 UTF-8 文字檔，每行一個正名。\n可在正名後用逗號或 Tab 列出常見誤辨。\n\n例如\n晶圓廠,金元廠\nAOI,誒歐愛\n先進封裝\n\n不需標題列或引號。誤辨詞會整段替換，請避免常用字。"
+                ),
+                w!("匯入格式"),
+                MB_ICONINFORMATION,
+            );
+        }
+        3 if confirm("清除速記筆的本機詞庫？已存檔的文字稿不受影響。") => {
+            std::fs::remove_file(file).map_err(|e| e.to_string())?
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 unsafe fn layout(hwnd: HWND) {
     let m = metrics(hwnd);
     let p = |n| dp(hwnd, n);
@@ -858,7 +1102,24 @@ unsafe fn layout(hwnd: HWND) {
         m.btn_height,
         1,
     );
+    let bottom = m.h - p(if m.h < p(500) { 25 } else { 32 });
+    MoveWindow(
+        GetDlgItem(hwnd, SOURCE as _),
+        x,
+        bottom - p(18),
+        m.btn_width,
+        p(36),
+        1,
+    );
     let right = m.w - m.edge;
+    MoveWindow(
+        GetDlgItem(hwnd, TERMS as _),
+        right - p(82),
+        m.h - p(46),
+        p(82),
+        p(38),
+        1,
+    );
     MoveWindow(
         GetDlgItem(hwnd, THEME as _),
         right - p(40),
@@ -943,6 +1204,13 @@ unsafe extern "system" fn wnd(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> L
             return DefWindowProcW(hwnd, msg, wp, lp);
         };
         match msg {
+            WM_COMMAND if wp == TERMS && !s.busy() => {
+                if let Err(e) = manage_terms(hwnd) {
+                    MessageBoxW(hwnd, wide(&e).as_ptr(), w!("專有名詞"), MB_ICONWARNING);
+                }
+                InvalidateRect(hwnd, null(), 0);
+            }
+            WM_COMMAND if wp == SOURCE => s.choose_source(hwnd),
             WM_COMMAND if wp == ACTION => s.action(hwnd),
             WM_COMMAND if wp == PAUSE => s.toggle_pause(hwnd),
             WM_COMMAND if wp == FOLDER => {
@@ -1012,7 +1280,11 @@ pub fn run(model: PathBuf, folder: PathBuf) {
         let h = CreateWindowExW(
             0,
             class,
-            w!("速記筆"),
+            if std::env::args_os().any(|arg| arg == "--paraformer") {
+                w!("速記筆 · Paraformer")
+            } else {
+                w!("速記筆")
+            },
             WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
             (GetSystemMetrics(SM_CXSCREEN) - width) / 2,
             (GetSystemMetrics(SM_CYSCREEN) - height) / 2,
@@ -1027,9 +1299,11 @@ pub fn run(model: PathBuf, folder: PathBuf) {
             error("無法開啟速記筆視窗。");
             return;
         }
-        for id in [ACTION, PAUSE, FOLDER, THEME] {
+        for id in [ACTION, PAUSE, FOLDER, THEME, SOURCE, TERMS] {
             let title = if id == ACTION {
                 w!("載入模型中")
+            } else if id == TERMS {
+                w!("專有名詞")
             } else {
                 w!("開啟資料夾")
             };
@@ -1067,12 +1341,18 @@ pub fn run(model: PathBuf, folder: PathBuf) {
         let (commands, requests) = mpsc::channel();
         let (tx, events) = mpsc::channel();
         let mut s = View {
+            output: std::env::args_os()
+                .skip(1)
+                .any(|arg| arg == "--meeting")
+                .then(crate::playback::Output::default),
+            last_playback: 0,
             phase: Phase::Loading,
             folder,
             commands,
             events,
             stop: Arc::new(AtomicBool::new(false)),
             pause: Arc::new(AtomicBool::new(false)),
+            cancel_review: Default::default(),
             closing: false,
             seconds: 0,
             motion: Motion::default(),
@@ -1080,6 +1360,8 @@ pub fn run(model: PathBuf, folder: PathBuf) {
             committed: String::new(),
             draft: String::new(),
             name: String::new(),
+            progress: String::new(),
+            reviewed: false,
             font: f,
         };
         let dark = !matches!(
@@ -1112,7 +1394,11 @@ pub fn run(model: PathBuf, folder: PathBuf) {
                     && msg.lParam & (1 << 30) == 0
                     && GetFocus() != edit
                 {
-                    let id = if GetFocus() == GetDlgItem(h, THEME as _) {
+                    let id = if GetFocus() == GetDlgItem(h, TERMS as _) {
+                        TERMS
+                    } else if GetFocus() == GetDlgItem(h, SOURCE as _) {
+                        SOURCE
+                    } else if GetFocus() == GetDlgItem(h, THEME as _) {
                         THEME
                     } else if GetFocus() == GetDlgItem(h, PAUSE as _) {
                         PAUSE

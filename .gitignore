@@ -6,3 +6,8 @@
 *.tar.bz2
 __pycache__/
 *.lnk
+專有名詞.txt
+*.複核*.txt
+*.核對清單*.txt
+錄音/
+詞庫/
